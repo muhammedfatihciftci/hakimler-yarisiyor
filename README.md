@@ -1,4 +1,4 @@
-# Hâkimler Yarışıyor
+# Hukuk Arena
 
 Arkadaşlar arasında Türkçe hukuk bilgi yarışması.
 
