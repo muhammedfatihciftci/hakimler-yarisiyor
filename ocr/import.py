@@ -279,7 +279,7 @@ def audit_run(book,pilot_pages,stage_drafts=False):
     for group in batches(reviews,10):
         api.rpc("review",{**common,"rows":group})
     print(f"Verification v3: target_pages={len(targets)}; context_pages={len(context)}; primary_complete={len(a)}; independent_complete={len(b)}; union_candidates={len(keys)}; agreement={exact}; single_pass={single}; conflicts={conflict}; unresolved={unresolved}; structurally_complete_union={exact+single+conflict}",flush=True)
-    print(f"Verification staging: new_drafts={staged}; skipped={skipped}; no questions activated",flush=True)
+    print(f"Verification staging: new_drafts={staged}; skipped={skipped}; publication evaluated by database eligibility policy",flush=True)
 
 
 
@@ -389,8 +389,8 @@ def audit_v4(book,pilot_pages,stage_drafts=False,manual_stage=False):
         for group in batches(manual_rows,10):
             stats=api.rpc("stage",{**common,"rows":group})
             staged+=stats["saved"];skipped+=stats["skipped"]
-        print(f"Manual review import: complete_drafts_considered={len(manual_rows)}; new_drafts={staged}; skipped_or_duplicate={skipped}; incomplete_candidates={len(keys)-len(manual_rows)}; no questions activated",flush=True)
-    print(f"OCR 4 result: pages={len(targets)}; regional_pages={len(selected)}; primary_complete={len(a)}; secondary_complete={len(b)}; regional_complete={len(c)}; union_candidates={len(keys)}; structurally_complete_union={complete_union}; field_consensus={len(accepted)}; review={len(reviews)}; new_drafts={staged}; skipped={skipped}; no questions activated",flush=True)
+        print(f"Manual review import: complete_drafts_considered={len(manual_rows)}; new_drafts={staged}; skipped_or_duplicate={skipped}; incomplete_candidates={len(keys)-len(manual_rows)}; publication evaluated by database eligibility policy",flush=True)
+    print(f"OCR 4 result: pages={len(targets)}; regional_pages={len(selected)}; primary_complete={len(a)}; secondary_complete={len(b)}; regional_complete={len(c)}; union_candidates={len(keys)}; structurally_complete_union={complete_union}; field_consensus={len(accepted)}; review={len(reviews)}; new_drafts={staged}; skipped={skipped}; publication evaluated by database eligibility policy",flush=True)
     # Aggregate counts only, never expose copyrighted text or credentials in public logs.
     safe_counts={k:v for k,v in counts.items() if re.fullmatch(r"[a-z0-9_:,]+",k)}
     print("OCR 4 reason counts: "+json.dumps(safe_counts,sort_keys=True),flush=True)
