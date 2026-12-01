@@ -110,7 +110,7 @@ def parse_pages(pages, category, topic):
 
 def request(url,method="GET",data=None,headers=None):
     try:
-        req=urllib.request.Request(url,data=data,headers=headers or {},method=method)
+        req=urllib.request.Request(url,data=data,headers={"User-Agent":"HakimlerYarisiyor-OCR/1.0",**(headers or {})},method=method)
         with urllib.request.urlopen(req,timeout=180) as res:
             return res.read()
     except urllib.error.HTTPError as e:
@@ -121,12 +121,16 @@ def request(url,method="GET",data=None,headers=None):
 
 class API:
     def __init__(self):
+        print("Step: load public configuration",flush=True)
         cfg=json.loads(request(CONFIG))
         if cfg.get("url")!=BASE:
             raise RuntimeError("Unexpected project configuration")
         self.key=cfg["publishableKey"]
         self.login()
     def login(self):
+        print("Step: authenticate OCR account",flush=True)
+        if not os.environ.get("OCR_EMAIL") or not os.environ.get("OCR_PASSWORD"):
+            raise RuntimeError("OCR credentials missing")
         payload=dict(email=os.environ["OCR_EMAIL"],password=os.environ["OCR_PASSWORD"])
         res=json.loads(request(BASE+"/auth/v1/token?grant_type=password","POST",json.dumps(payload).encode(),{"apikey":self.key,"Content-Type":"application/json"}))
         self.token=res["access_token"]
@@ -161,7 +165,9 @@ def batches(seq,n):
 def run(book,pilot_pages):
     info=BOOKS[book]
     api=API()
+    print("Step: download private PDF",flush=True)
     pdf=api.pdf(book)
+    print("Step: verify source fingerprint",flush=True)
     if hashlib.sha256(pdf).hexdigest()!=info["sha"]:
         raise RuntimeError("PDF differs from the verified source edition; do not use this chapter map")
     common=dict(book=book,hash=info["sha"])
@@ -174,6 +180,7 @@ def run(book,pilot_pages):
         required.extend(range(chapter[0],end+1))
     if pilot_pages>0:
         required=required[:pilot_pages]
+    print("Step: read OCR checkpoint",flush=True)
     cached=set(api.rpc("status",common)["pages"])
     missing=[p for p in required if p not in cached]
     print(f"Pages selected: {len(required)}; cached: {len(required)-len(missing)}",flush=True)
@@ -239,5 +246,7 @@ if __name__=="__main__":
         main()
     except Exception as exc:
         # Restrict output to error type, never traceback or raw source.
-        print("OCR failed: "+type(exc).__name__,file=sys.stderr)
+        safe_errors={"OCR credentials missing","Network request failed","Unexpected project configuration","PDF differs from the verified source edition; do not use this chapter map","OCR checkpoint is incomplete"}
+        detail=str(exc) if isinstance(exc,RuntimeError) and (str(exc) in safe_errors or re.fullmatch(r"HTTP [1-5][0-9]{2}",str(exc))) else type(exc).__name__
+        print("OCR failed: "+detail,file=sys.stderr)
         sys.exit(1)
