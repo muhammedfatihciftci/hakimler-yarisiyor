@@ -18,7 +18,7 @@ Yeni sürümleri `hukuk-arena` adlı ana Worker'a dağıtın. Eski `hakimler-yar
 
 Supabase proje referansı ve oturum depolama anahtarları değişmemiştir. Yeni hostname tarayıcıda farklı bir origin olduğundan mevcut yerel oturumlar otomatik taşınmaz; mevcut oyuncular eski adresi kullanabilir.
 
-GitHub ve Supabase'in yönetim panelindeki proje adları henüz değiştirilmemiştir.
+GitHub, Supabase ve ana Cloudflare Worker proje adları `hukuk-arena` olarak doğrulanmıştır.
 
 ## Güvenlik
 
