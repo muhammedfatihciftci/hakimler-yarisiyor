@@ -68,10 +68,9 @@ function matchSounds(previous,next){
  if(!m)return;
  if(!previous){if(m.finished)soundHistory.add('finish:'+m.id);else if(m.reveal_until)soundHistory.add('answer:'+m.id+':'+m.round);return}
  if(!m.finished&&old?.id!==m.id)onceSound('found:'+m.id,'found');
- if(m.finished){onceSound('finish:'+m.id,m.result==='win'?'win':m.result==='loss'?'loss':'draw');return}
+ if(m.finished){onceSound('finish:'+m.id,m.result==='win'?'win':m.result==='loss'?'loss':'draw');if(next.rematch?.incoming&&next.rematch.status==='pending')onceSound('invite:'+m.id,'invite');return}
  if(m.question&&!m.paused_at&&m.round===1)onceSound('start:'+m.id,'start');
  if(m.reveal_until&&m.question){const c=m.choice;onceSound('answer:'+m.id+':'+m.round,c==null?'timeout':c===m.question.correct?'correct':'wrong')}
- if(next.rematch?.incoming&&next.rematch.status==='pending')onceSound('invite:'+m.id,'invite')
 }
 let visualKey='';
 function motionScreen(m){const k=JSON.stringify([view,m?.id,m?.round,!!m?.finished,!!m?.reveal_until,!!m?.paused_at,!!m?.question,!!state.queue,!!state.room,practice?.token,practice?.choice,profileTab,leagueTab]);if(k===visualKey)return;visualKey=k;const n=$('screen');n.classList.remove('screen-enter','answer-flash','match-result');void n.offsetWidth;n.classList.add(m?.finished?'match-result':m?.reveal_until||view==='practice'&&practice?.choice!=null?'answer-flash':'screen-enter')}
