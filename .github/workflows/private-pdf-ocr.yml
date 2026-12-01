@@ -1,0 +1,58 @@
+name: Private PDF OCR
+on:
+  workflow_dispatch:
+    inputs:
+      book:
+        description: "PDF book (all = all 13 books)"
+        type: choice
+        required: true
+        default: anayasa
+        options:
+          - anayasa
+          - all
+          - borclar
+          - ceza-genel
+          - ceza-ozel-cmk
+          - medeni
+          - medeni-usul
+          - milletlerarasi
+          - ticaret
+          - vergi
+          - icra
+          - idare
+          - iyuk
+          - is
+      pilot_pages:
+        description: "Pages per book (12 for pilot, 0 for complete book)"
+        type: number
+        default: 12
+permissions:
+  contents: read
+jobs:
+  ocr:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 300
+    strategy:
+      fail-fast: false
+      max-parallel: 2
+      matrix:
+        book: ${{ fromJSON(inputs.book == 'all' && '["anayasa","borclar","ceza-genel","ceza-ozel-cmk","medeni","medeni-usul","milletlerarasi","ticaret","vergi","icra","idare","iyuk","is"]' || format('["{0}"]', inputs.book)) }}
+    concurrency:
+      group: ocr-${{ matrix.book }}
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
+        with:
+          persist-credentials: false
+      - name: Install OCR on cloud runner
+        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-tur poppler-utils
+      - name: Validate parser
+        run: python3 ocr/import.py --self-test
+      - name: Process private PDF
+        env:
+          OCR_EMAIL: ${{ secrets.OCR_EMAIL }}
+          OCR_PASSWORD: ${{ secrets.OCR_PASSWORD }}
+          OCR_BOOK: ${{ matrix.book }}
+          OCR_PILOT: ${{ inputs.pilot_pages }}
+        run: python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT"
