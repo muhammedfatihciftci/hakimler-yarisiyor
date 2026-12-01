@@ -44,7 +44,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        book: ${{ fromJSON(github.event_name == 'push' && '["anayasa","medeni","ticaret","ceza-ozel-cmk"]' || inputs.book == 'all' && '["anayasa","borclar","ceza-genel","ceza-ozel-cmk","medeni","medeni-usul","milletlerarasi","ticaret","vergi","icra","idare","iyuk","is"]' || format('["{0}"]', inputs.book)) }}
+        book: ${{ fromJSON(github.event_name == 'push' && '["milletlerarasi"]' || inputs.book == 'all' && '["anayasa","borclar","ceza-genel","ceza-ozel-cmk","medeni","medeni-usul","milletlerarasi","ticaret","vergi","icra","idare","iyuk","is"]' || format('["{0}"]', inputs.book)) }}
     concurrency:
       group: ocr-${{ matrix.book }}
       cancel-in-progress: false
@@ -58,7 +58,7 @@ jobs:
           OCR_EMAIL: ${{ secrets.OCR_EMAIL }}
           OCR_PASSWORD: ${{ secrets.OCR_PASSWORD }}
           OCR_BOOK: ${{ matrix.book }}
-          OCR_PILOT: ${{ github.event_name == 'push' && '18' || format('{0}', inputs.pilot_pages) }}
+          OCR_PILOT: ${{ github.event_name == 'push' && '0' || format('{0}', inputs.pilot_pages) }}
         run: /usr/bin/python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT" --check-cache ${{ github.event_name == 'push' && '--verify-source' || '' }}
       - name: Install OCR on cloud runner
         if: steps.checkpoint.outputs.needs_ocr == 'true'
@@ -91,8 +91,8 @@ jobs:
           OCR_EMAIL: ${{ secrets.OCR_EMAIL }}
           OCR_PASSWORD: ${{ secrets.OCR_PASSWORD }}
           OCR_BOOK: ${{ matrix.book }}
-          OCR_PILOT: ${{ github.event_name == 'push' && '18' || format('{0}', inputs.pilot_pages) }}
-          OCR_STAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage_drafts }}
+          OCR_PILOT: ${{ github.event_name == 'push' && '0' || format('{0}', inputs.pilot_pages) }}
+          OCR_STAGE: ${{ github.event_name == 'push' || inputs.stage_drafts }}
         run: |
           args=(--book "$OCR_BOOK" --pilot-pages "$OCR_PILOT")
           if [[ "$OCR_STAGE" == "true" ]]; then args+=(--stage-drafts); fi

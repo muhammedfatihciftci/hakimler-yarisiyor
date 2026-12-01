@@ -200,9 +200,7 @@ def audit_context(book,pilot_pages):
     context={p+d for p in targets for d in range(-2,3) if p+d in allowed}
     return targets,sorted(context)
 
-def audit_run(book,pilot_pages):
-    if pilot_pages<=0:
-        raise RuntimeError("Verification requires a bounded pilot")
+def audit_run(book,pilot_pages,stage_drafts=False):
     info=BOOKS[book]
     api=API()
     pdf=api.pdf(book)
@@ -272,12 +270,16 @@ def audit_run(book,pilot_pages):
             unresolved+=1
             reviews.append(ar.get(key) or br[key])
     common=dict(book=book,hash=info["sha"],version="3")
+    staged=skipped=0
     for group in batches(accepted,10):
         api.rpc("candidates_v3",{**common,"rows":group})
+        if stage_drafts and pilot_pages==0:
+            stats=api.rpc("stage",{**common,"rows":group})
+            staged+=stats["saved"]; skipped+=stats["skipped"]
     for group in batches(reviews,10):
         api.rpc("review",{**common,"rows":group})
     print(f"Verification v3: target_pages={len(targets)}; context_pages={len(context)}; primary_complete={len(a)}; independent_complete={len(b)}; union_candidates={len(keys)}; agreement={exact}; single_pass={single}; conflicts={conflict}; unresolved={unresolved}; structurally_complete_union={exact+single+conflict}",flush=True)
-    print("Audit only: no questions activated or staged",flush=True)
+    print(f"Verification staging: new_drafts={staged}; skipped={skipped}; no questions activated",flush=True)
 
 
 def check_cache(book,pilot_pages,verify_source=False):
@@ -388,7 +390,7 @@ def main():
     if args.check_cache:
         check_cache(args.book,args.pilot_pages,args.verify_source);return
     if args.verify_source:
-        audit_run(args.book,args.pilot_pages);return
+        audit_run(args.book,args.pilot_pages,args.stage_drafts);return
     run(args.book,args.pilot_pages,args.stage_drafts)
 
 if __name__=="__main__":
