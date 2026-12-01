@@ -4,10 +4,10 @@ import re
 import subprocess
 import unicodedata
 
-YEAR = re.compile(r"^[\s|İIl!.'(\u2014]*1?((?:19|20)\d{2})(?=[\s|,.\-–—A-Za-zÇĞİÖŞÜçğıöşü])")
-EXAM = re.compile(r"KPSS|h[aâ]k[iı]m|yarg[ıi]|s[ıi]nav|kaymakam|say[ıi][şs]tay|raport[öo]r|HMGS|SMMM|m[üu]fetti[şs]|uzman|denet[çc]i|ALES|YDS|icra m[üu]d[üu]r|or[iı]j[iı]nal soru|uyarlama",re.I)
-NUM = re.compile(r"^\s*(\d{1,3})[.,)][.)]?[ \t]+")
-OPT = re.compile(r"(?<![\w])(?:(?P<letter>[ABDE]|C[CO0G]?|[O0]|©|[O0]G)\s*\)|(?P<copyright>©)(?=[ \t]+\S))")
+YEAR = re.compile(r"^[\s|İIl!.'(/,©\u2014–—-]*(?:[0-9]\s+)?1?((?:19|20)\d{2})(?=[\s|,.\-–—A-Za-zÇĞİÖŞÜçğıöşü])")
+EXAM = re.compile(r"KPSS|\bSTS\b|Hukuk\s*Denklik|TODA[İIıi]E|h[aâ]k[iı]m|yarg[ıi]|s[ıi]nav|kaymakam|say[ıi][şs]tay|raport[öo]r|HMGS|SMMM|m[üu]fetti[şs]|uzman|denet[çc]i|ALES|YDS|icra m[üu]d[üu]r|or[iı]j[iı]nal soru|uyarlama",re.I)
+NUM = re.compile(r"^[\s|]*(\d{1,3})[.,)][.)]?[ \t]+")
+OPT = re.compile(r"(?<![\w])(?:(?P<letter>[ABDE]|C[CcO0G]?|[O0]|©|[O0]G)\s*\)|(?P<copyright>©)(?=[ \t]+\S))")
 SOL = re.compile(r"(?m)^[ \t|.,:)\-–—]*?(?:[iIlşj]\s+|iş\s+)?[ÇC][öo][z2][üu]m[ \t]*[:;.]",re.I)
 ANS = re.compile(r"(?<!\w)Ce(?:[ \t]*-[ \t]*\n[ \t]*)?vap[ \t]*[.,:\-–]?[ \t]*([A-E])(?:[ \t]*[’'‘]?[ \t]*(?:dır|dir|dur|dür|tır|tir|tur|tür))?(?=[ \t]*(?:[.,;!]|$|\n))",re.I|re.M)
 INVALID = re.compile(r"soru\s+iptal\s+edil|sorunun\s+doğru\s+cevabı\s+(?:yok|bulunma)|doğru\s+seçenek\s+bulunma|cevap\s+anahtarı\s+hatalı",re.I)
@@ -94,6 +94,9 @@ def parse_v2(pages,category,topic):
     accepted=[]; reviews=[]
     for k,(sm,j,hi,year,header,reason) in enumerate(candidates):
         end=starts[candidates[k+1][2]] if k+1<len(candidates) else len(text)
+        # Never allow a later, unrecognised solution to supply this question's answer.
+        next_sol=next((z.start() for z in solutions if z.start()>sm.start()),None)
+        if next_sol is not None: end=min(end,next_sol)
         # A subsequent explicitly labelled question may have no solution marker.
         later=[starts[h[1]] for h in heads if starts[h[1]]>sm.start()]
         if later: end=min(end,later[0])
@@ -151,6 +154,9 @@ def self_test():
     rows,reviews=parse_v2({12:recovered},"Test","Konu")
     assert len(rows)==2 and not reviews and [q["correct"] for q in rows]==[2,1]
     assert rows[0]["exam_year"]==2024 and rows[1]["exam_year"]==2023
+    sts="2017 STS Hukuk Denklik\n| 1. Örnek soru metni aşağıdakilerden hangisidir?\nA) Bir B) İki Cc) Üç D) Dört E) Beş\nÇözüm: Örnek açıklama.\nCevap C'dir."
+    rows,reviews=parse_v2({12:sts},"Test","Konu")
+    assert len(rows)==1 and not reviews and rows[0]["exam_year"]==2017 and rows[0]["correct"]==2
     print("Quality parser self-test passed",flush=True)
 
 def independent_page(args):

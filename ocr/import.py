@@ -282,7 +282,101 @@ def audit_run(book,pilot_pages,stage_drafts=False):
     print(f"Verification staging: new_drafts={staged}; skipped={skipped}; no questions activated",flush=True)
 
 
-def check_cache(book,pilot_pages,verify_source=False):
+
+def audit_v4(book,pilot_pages,stage_drafts=False):
+    from reconcile import regional_page,reconcile
+    info=BOOKS[book]
+    api=API()
+    pdf=api.pdf(book)
+    if hashlib.sha256(pdf).hexdigest()!=info["sha"]:
+        raise RuntimeError("PDF differs from the verified source edition; do not use this chapter map")
+    targets,context=audit_context(book,pilot_pages)
+    allowed=set(context)
+    def read_pass(version,reader,selected,path):
+        selected=sorted(set(selected))
+        common=dict(book=book,hash=info["sha"],version=version)
+        cached=set(api.rpc("status",common)["pages"])
+        missing=[p for p in selected if p not in cached]
+        print(f"OCR 4 pass {version}: selected={len(selected)}, cached={len(selected)-len(missing)}",flush=True)
+        with concurrent.futures.ThreadPoolExecutor(max_workers=min(3,os.cpu_count() or 2)) as pool:
+            group=[]
+            for p,body in pool.map(reader,[(path,p) for p in missing]):
+                group.append(dict(page=p,body=body[:60000]))
+                if len(group)==8: api.rpc("put_pages",{**common,"rows":group});group=[]
+            if group: api.rpc("put_pages",{**common,"rows":group})
+        pages={}
+        for start in range(1,info["pages"]+1,20):
+            if not any(start<=p<start+20 for p in selected): continue
+            for row in api.rpc("get_pages",{**common,"start":start}):
+                if row["page"] in selected: pages[row["page"]]=row["body"]
+        if set(pages)!=set(selected): raise RuntimeError("OCR checkpoint is incomplete")
+        return pages
+    def parse_book(pages):
+        ok={}; review={}
+        for i,chapter in enumerate(info["chapters"]):
+            first,topic=chapter[:2]
+            if topic is None: continue
+            last=info["chapters"][i+1][0]-1 if i+1<len(info["chapters"]) else info["pages"]
+            category=chapter[2] if len(chapter)>2 else info["category"]
+            for block in split_contiguous({p:t for p,t in pages.items() if first<=p<=last}):
+                good,bad=parse_v2(block,category,topic)
+                for item in good:
+                    key=(item["source_page"],item["number"])
+                    if key[0] in targets: ok[key]=item
+                for item in bad:
+                    key=(item["page"],item["number"])
+                    if key[0] in targets and key not in ok: review[key]=item
+        return ok,review
+    with tempfile.TemporaryDirectory() as tmp:
+        path=str(Path(tmp)/"source.pdf")
+        Path(path).write_bytes(pdf)
+        del pdf
+        a,ar=parse_book(read_pass("2",preprocess_page,context,path))
+        b,br=parse_book(read_pass("3",independent_page,context,path))
+        keys=set(a)|set(ar)|set(b)|set(br)
+        problem=set()
+        for key in keys:
+            rows=[r[key] for r in (a,b) if key in r]
+            result,_,_=reconcile(rows)
+            if result is None: problem.add(key[0])
+        # Recover starts missed by both readings; include nearby solution continuations.
+        recognized={k[0] for k in keys}
+        problem|={p for p in targets if p not in recognized}
+        selected={p+d for p in problem for d in range(-2,4) if p+d in allowed}
+        c,cr=parse_book(read_pass("4",regional_page,selected,path))
+    keys|=set(c)|set(cr)
+    accepted=[]; reviews=[]; counts={}
+    complete_union=len(set(a)|set(b)|set(c))
+    critical=high99=high95=high90=low=0
+    for key in sorted(keys):
+        rows=[r[key] for r in (a,b,c) if key in r]
+        item,reason,score=reconcile(rows)
+        if item is not None:
+            accepted.append(item)
+        else:
+            if not rows:
+                candidate=ar.get(key) or br.get(key) or cr.get(key)
+                reason=candidate["reason"]
+                excerpt=candidate.get("excerpt","")
+            else:
+                excerpt=json.dumps({"similarity":score,"readings":rows},ensure_ascii=False)[:12000]
+            reviews.append(dict(page=key[0],number=key[1],reason=reason,excerpt=excerpt))
+        counts[reason]=counts.get(reason,0)+1
+    common=dict(book=book,hash=info["sha"],version="4")
+    staged=skipped=0
+    for group in batches(accepted,10):
+        api.rpc("candidates_v4",{**common,"rows":group})
+        if stage_drafts and pilot_pages==0:
+            stats=api.rpc("stage",{**common,"rows":group})
+            staged+=stats["saved"];skipped+=stats["skipped"]
+    for group in batches(reviews,10): api.rpc("review",{**common,"rows":group})
+    print(f"OCR 4 result: pages={len(targets)}; regional_pages={len(selected)}; primary_complete={len(a)}; secondary_complete={len(b)}; regional_complete={len(c)}; union_candidates={len(keys)}; structurally_complete_union={complete_union}; field_consensus={len(accepted)}; review={len(reviews)}; new_drafts={staged}; skipped={skipped}; no questions activated",flush=True)
+    # Aggregate counts only, never expose copyrighted text or credentials in public logs.
+    safe_counts={k:v for k,v in counts.items() if re.fullmatch(r"[a-z0-9_:,]+",k)}
+    print("OCR 4 reason counts: "+json.dumps(safe_counts,sort_keys=True),flush=True)
+
+
+def check_cache(book,pilot_pages,verify_source=False,quality_v4=False):
     info=BOOKS[book]
     cached=set(API().rpc('status',dict(book=book,hash=info['sha'],version='2'))['pages'])
     required=required_pages(book,pilot_pages)
@@ -291,6 +385,9 @@ def check_cache(book,pilot_pages,verify_source=False):
         independent=set(API().rpc('status',dict(book=book,hash=info['sha'],version='3'))['pages'])
         cached=cached & independent
     missing=len(set(required)-cached)
+    if quality_v4:
+        # Third regional pass is selected after parsing, so OCR dependencies are required.
+        missing=max(1,missing)
     print(f'Checkpoint: {len(required)-missing}/{len(required)} pages cached',flush=True)
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
         out.write('needs_ocr='+('true' if missing else 'false')+'\n')
@@ -382,13 +479,17 @@ def main():
     parser.add_argument("--stage-drafts",action="store_true")
     parser.add_argument("--check-cache",action="store_true")
     parser.add_argument("--verify-source",action="store_true")
+    parser.add_argument("--quality-v4",action="store_true")
     args=parser.parse_args()
     if args.self_test:
-        self_test();quality_self_test();return
+        from reconcile import self_test as consensus_test
+        self_test();quality_self_test();consensus_test();return
     if not args.book or not 0<=args.pilot_pages<=600:
         parser.error("Invalid book or pilot page count")
     if args.check_cache:
-        check_cache(args.book,args.pilot_pages,args.verify_source);return
+        check_cache(args.book,args.pilot_pages,args.verify_source,args.quality_v4);return
+    if args.quality_v4:
+        audit_v4(args.book,args.pilot_pages,args.stage_drafts);return
     if args.verify_source:
         audit_run(args.book,args.pilot_pages,args.stage_drafts);return
     run(args.book,args.pilot_pages,args.stage_drafts)

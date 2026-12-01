@@ -59,7 +59,7 @@ jobs:
           OCR_PASSWORD: ${{ secrets.OCR_PASSWORD }}
           OCR_BOOK: ${{ matrix.book }}
           OCR_PILOT: ${{ github.event_name == 'push' && '0' || format('{0}', inputs.pilot_pages) }}
-        run: /usr/bin/python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT" --check-cache ${{ github.event_name == 'push' && '--verify-source' || '' }}
+        run: /usr/bin/python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT" --check-cache ${{ github.event_name == 'push' && '--verify-source --quality-v4' || '' }}
       - name: Install OCR on cloud runner
         if: steps.checkpoint.outputs.needs_ocr == 'true'
         shell: bash
@@ -96,5 +96,5 @@ jobs:
         run: |
           args=(--book "$OCR_BOOK" --pilot-pages "$OCR_PILOT")
           if [[ "$OCR_STAGE" == "true" ]]; then args+=(--stage-drafts); fi
-          if [[ "${{ github.event_name }}" == "push" ]]; then args+=(--verify-source); fi
+          if [[ "${{ github.event_name }}" == "push" ]]; then args+=(--verify-source --quality-v4); fi
           /usr/bin/python3 ocr/import.py "${args[@]}"
