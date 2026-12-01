@@ -147,7 +147,8 @@ class API:
             result=request(BASE+"/rest/v1/rpc/ocr_batch","POST",data,self.headers())
         return json.loads(result)
     def pdf(self,book):
-        return request(BASE+"/storage/v1/object/authenticated/question-pdfs/"+book+".pdf",headers=self.headers())
+        filename = "cezaozel-cmk.pdf" if book == "ceza-ozel-cmk" else book + ".pdf"
+        return request(BASE+"/storage/v1/object/authenticated/question-pdfs/"+filename,headers=self.headers())
 
 def ocr_page(args):
     pdf,page=args

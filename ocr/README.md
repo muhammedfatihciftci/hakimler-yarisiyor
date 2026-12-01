@@ -14,7 +14,7 @@ Bu iş akışı kaynak PDF'leri veya soru içeriğini GitHub'a kaydetmez. GitHub
 | ANAYASA(2).pdf | anayasa.pdf |
 | BORÇLAR(1).pdf | borclar.pdf |
 | CEZA GENEL(1).pdf | ceza-genel.pdf |
-| CEZA ÖZEL-CMK(1).pdf | ceza-ozel-cmk.pdf |
+| CEZA ÖZEL-CMK(1).pdf | cezaozel-cmk.pdf |
 | MEDENİ HUKUK(1).pdf | medeni.pdf |
 | MEDENİ USUL(1).pdf | medeni-usul.pdf |
 | Milletlerarası(1).pdf | milletlerarasi.pdf |
