@@ -13,6 +13,7 @@ import urllib.request
 import urllib.error
 import unicodedata
 import sys
+from quality import preprocess_page, parse_v2, self_test as quality_self_test
 
 BOOKS = json.loads(Path(__file__).with_name("books.json").read_text(encoding="utf-8"))
 BASE = "https://labzhqsgyothwwxjlapu.supabase.co"
@@ -171,7 +172,7 @@ def run(book,pilot_pages):
     print("Step: verify source fingerprint",flush=True)
     if hashlib.sha256(pdf).hexdigest()!=info["sha"]:
         raise RuntimeError("PDF differs from the verified source edition; do not use this chapter map")
-    common=dict(book=book,hash=info["sha"])
+    common=dict(book=book,hash=info["sha"],version="2")
     chapters=info["chapters"]
     required=[]
     for i,chapter in enumerate(chapters):
@@ -191,7 +192,7 @@ def run(book,pilot_pages):
         del pdf
         with concurrent.futures.ThreadPoolExecutor(max_workers=min(4,os.cpu_count() or 2)) as pool:
             group=[]
-            for p,body in pool.map(ocr_page,[(path,p) for p in missing]):
+            for p,body in pool.map(preprocess_page,[(path,p) for p in missing]):
                 group.append(dict(page=p,body=body[:60000]))
                 if len(group)==8:
                     api.rpc("put_pages",{**common,"rows":group})
@@ -205,7 +206,15 @@ def run(book,pilot_pages):
                 pages[row["page"]]=row["body"]
     if set(pages)!=set(required):
         raise RuntimeError("OCR checkpoint is incomplete")
-    count=skipped=flagged=0
+    count=skipped=flagged=eligible=old_eligible=0
+    baseline={}
+    if pilot_pages>0:
+        for start in range(1,info["pages"]+1,20):
+            if not any(start<=p<start+20 for p in required):
+                continue
+            for row in api.rpc("get_pages",{**common,"version":"1","start":start}):
+                if row["page"] in required:
+                    baseline[row["page"]]=row["body"]
     for i,chapter in enumerate(chapters):
         first,topic=chapter[:2]
         if topic is None:
@@ -214,13 +223,21 @@ def run(book,pilot_pages):
         part={p:t for p,t in pages.items() if first<=p<=last}
         if not part:
             continue
-        ok,review=parse_pages(part,chapter[2] if len(chapter)>2 else info["category"],topic)
+        category=chapter[2] if len(chapter)>2 else info["category"]
+        ok,review=parse_v2(part,category,topic)
+        eligible+=len(ok)
+        if pilot_pages>0:
+            old,_=parse_pages({p:t for p,t in baseline.items() if first<=p<=last},category,topic)
+            old_eligible+=len(old)
+            flagged+=len(review)
+            continue
         for group in batches(ok,20):
             stats=api.rpc("stage",{**common,"rows":group})
             count+=stats["saved"]; skipped+=stats["skipped"]
         for group in batches(review,20):
             stats=api.rpc("review",{**common,"rows":group})
             flagged+=stats["saved"]
+    print(f"Quality v2: complete candidates={eligible}; review candidates={flagged}; v1 comparable candidates={old_eligible}; v1 comparable pages={len(baseline)}; pilot={pilot_pages>0}",flush=True)
     print(f"New drafts: {count}; skipped/possible duplicates: {skipped}; review candidates: {flagged}",flush=True)
 
 def self_test():
@@ -237,7 +254,7 @@ def main():
     parser.add_argument("--self-test",action="store_true")
     args=parser.parse_args()
     if args.self_test:
-        self_test();return
+        self_test();quality_self_test();return
     if not args.book or not 0<=args.pilot_pages<=600:
         parser.error("Invalid book or pilot page count")
     run(args.book,args.pilot_pages)

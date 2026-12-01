@@ -1,5 +1,8 @@
 name: Private PDF OCR
 on:
+  push:
+    branches: [main]
+    paths: ["ocr/quality.py"]
   workflow_dispatch:
     inputs:
       book:
@@ -23,7 +26,7 @@ on:
           - iyuk
           - is
       pilot_pages:
-        description: "Pages per book (12 for pilot, 0 for complete book)"
+        description: "Pages per book (12+ for audit only, 0 for full draft import)"
         type: number
         default: 12
 permissions:
@@ -37,7 +40,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        book: ${{ fromJSON(inputs.book == 'all' && '["anayasa","borclar","ceza-genel","ceza-ozel-cmk","medeni","medeni-usul","milletlerarasi","ticaret","vergi","icra","idare","iyuk","is"]' || format('["{0}"]', inputs.book)) }}
+        book: ${{ fromJSON(github.event_name == 'push' && '["anayasa","medeni","ticaret","ceza-ozel-cmk"]' || inputs.book == 'all' && '["anayasa","borclar","ceza-genel","ceza-ozel-cmk","medeni","medeni-usul","milletlerarasi","ticaret","vergi","icra","idare","iyuk","is"]' || format('["{0}"]', inputs.book)) }}
     concurrency:
       group: ocr-${{ matrix.book }}
       cancel-in-progress: false
@@ -46,13 +49,27 @@ jobs:
         with:
           persist-credentials: false
       - name: Install OCR on cloud runner
-        run: sudo apt-get update -qq && sudo apt-get install -y --no-install-recommends tesseract-ocr tesseract-ocr-tur poppler-utils
+        run: |
+          set -e
+          # Both are official signed Ubuntu mirrors; the runner is ephemeral.
+          for attempt in 1 2 3; do
+            if sudo apt-get -o Acquire::Retries=3 update -qq && sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends tesseract-ocr tesseract-ocr-tur poppler-utils python3-opencv; then
+              /usr/bin/python3 -c "import cv2, numpy"
+              tesseract --list-langs | grep -qx tur
+              exit 0
+            fi
+            if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
+              sudo sed -i 's|security.ubuntu.com/ubuntu|archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
+            fi
+            sleep $((attempt * 5))
+          done
+          exit 1
       - name: Validate parser
-        run: python3 ocr/import.py --self-test
+        run: /usr/bin/python3 ocr/import.py --self-test
       - name: Process private PDF
         env:
           OCR_EMAIL: ${{ secrets.OCR_EMAIL }}
           OCR_PASSWORD: ${{ secrets.OCR_PASSWORD }}
           OCR_BOOK: ${{ matrix.book }}
-          OCR_PILOT: ${{ inputs.pilot_pages }}
-        run: python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT"
+          OCR_PILOT: ${{ github.event_name == 'push' && '18' || format('{0}', inputs.pilot_pages) }}
+        run: /usr/bin/python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT"
