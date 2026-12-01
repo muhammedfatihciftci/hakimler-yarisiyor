@@ -26,9 +26,13 @@ on:
           - iyuk
           - is
       pilot_pages:
-        description: "Pages per book (12+ for audit only, 0 for full draft import)"
+        description: "Pages per book (24 for stratified audit, 0 for complete quality pass)"
         type: number
-        default: 12
+        default: 24
+      stage_drafts:
+        description: "Save new drafts to the question bank (full run only)"
+        type: boolean
+        default: false
 permissions:
   contents: read
 jobs:
@@ -72,4 +76,8 @@ jobs:
           OCR_PASSWORD: ${{ secrets.OCR_PASSWORD }}
           OCR_BOOK: ${{ matrix.book }}
           OCR_PILOT: ${{ github.event_name == 'push' && '18' || format('{0}', inputs.pilot_pages) }}
-        run: /usr/bin/python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT"
+          OCR_STAGE: ${{ github.event_name == 'workflow_dispatch' && inputs.stage_drafts }}
+        run: |
+          args=(--book "$OCR_BOOK" --pilot-pages "$OCR_PILOT")
+          if [[ "$OCR_STAGE" == "true" ]]; then args+=(--stage-drafts); fi
+          /usr/bin/python3 ocr/import.py "${args[@]}"

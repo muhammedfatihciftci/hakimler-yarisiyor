@@ -164,7 +164,17 @@ def batches(seq,n):
     for i in range(0,len(seq),n):
         yield seq[i:i+n]
 
-def run(book,pilot_pages):
+def split_contiguous(pages):
+    block={}
+    for page,body in sorted(pages.items()):
+        if block and page!=max(block)+1:
+            yield block
+            block={}
+        block[page]=body
+    if block:
+        yield block
+
+def run(book,pilot_pages,stage_drafts=False):
     info=BOOKS[book]
     api=API()
     print("Step: download private PDF",flush=True)
@@ -181,7 +191,12 @@ def run(book,pilot_pages):
         end=chapters[i+1][0]-1 if i+1<len(chapters) else info["pages"]
         required.extend(range(chapter[0],end+1))
     if pilot_pages>0:
-        required=required[:pilot_pages]
+        if pilot_pages>=12 and len(required)>pilot_pages:
+            sizes=[pilot_pages//3,pilot_pages//3,pilot_pages-2*(pilot_pages//3)]
+            starts=[0,(len(required)-sizes[1])//2,len(required)-sizes[2]]
+            required=sorted({p for start,size in zip(starts,sizes) for p in required[start:start+size]})
+        else:
+            required=required[:pilot_pages]
     print("Step: read OCR checkpoint",flush=True)
     cached=set(api.rpc("status",common)["pages"])
     missing=[p for p in required if p not in cached]
@@ -224,19 +239,21 @@ def run(book,pilot_pages):
         if not part:
             continue
         category=chapter[2] if len(chapter)>2 else info["category"]
-        ok,review=parse_v2(part,category,topic)
-        eligible+=len(ok)
-        if pilot_pages>0:
-            old,_=parse_pages({p:t for p,t in baseline.items() if first<=p<=last},category,topic)
-            old_eligible+=len(old)
-            flagged+=len(review)
-            continue
-        for group in batches(ok,20):
-            stats=api.rpc("stage",{**common,"rows":group})
-            count+=stats["saved"]; skipped+=stats["skipped"]
-        for group in batches(review,20):
-            stats=api.rpc("review",{**common,"rows":group})
-            flagged+=stats["saved"]
+        for block in split_contiguous(part):
+            ok,review=parse_v2(block,category,topic)
+            eligible+=len(ok)
+            for group in batches(ok,10):
+                api.rpc("candidates_v2",{**common,"rows":group})
+                if stage_drafts and not pilot_pages:
+                    stats=api.rpc("stage",{**common,"rows":group})
+                    count+=stats["saved"]; skipped+=stats["skipped"]
+            for group in batches(review,10):
+                stats=api.rpc("review",{**common,"rows":group})
+                flagged+=stats["saved"]
+            if pilot_pages>0:
+                for old_block in split_contiguous({p:baseline[p] for p in block if p in baseline}):
+                    old,_=parse_pages(old_block,category,topic)
+                    old_eligible+=len(old)
     print(f"Quality v2: complete candidates={eligible}; review candidates={flagged}; v1 comparable candidates={old_eligible}; v1 comparable pages={len(baseline)}; pilot={pilot_pages>0}",flush=True)
     print(f"New drafts: {count}; skipped/possible duplicates: {skipped}; review candidates: {flagged}",flush=True)
 
@@ -252,12 +269,13 @@ def main():
     parser.add_argument("--book",choices=list(BOOKS))
     parser.add_argument("--pilot-pages",type=int,default=0)
     parser.add_argument("--self-test",action="store_true")
+    parser.add_argument("--stage-drafts",action="store_true")
     args=parser.parse_args()
     if args.self_test:
         self_test();quality_self_test();return
     if not args.book or not 0<=args.pilot_pages<=600:
         parser.error("Invalid book or pilot page count")
-    run(args.book,args.pilot_pages)
+    run(args.book,args.pilot_pages,args.stage_drafts)
 
 if __name__=="__main__":
     try:

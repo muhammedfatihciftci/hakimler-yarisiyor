@@ -31,3 +31,5 @@ Bu iş akışı kaynak PDF'leri veya soru içeriğini GitHub'a kaydetmez. GitHub
 - Yapısal kontrol hukuki doğruluğu veya karakter düzeyinde kusursuzluğu ispatlamaz. Yeni kayıtlar aktif=false olarak eklenir; otomatik yayın henüz etkin değildir.
 - Mevcut sorular, oyuncular ve kupalar değiştirilmez. Olası mükerrerler incelemeye ayrılır.
 - Kaynak veya yetkilendirme değişirse yeni hash haritası/izin gerekir.
+
+V2 pilot runs with `pilot_pages>0` sample separated windows near beginning, middle and end. V2 candidates and rejected candidates are saved privately for audit. A full run (`pilot_pages=0`) also defaults to private quality assessment; enable `stage_drafts` only after reviewing quality. Existing drafts and OCR v1 pages are preserved.
