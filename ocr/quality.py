@@ -64,12 +64,11 @@ def parse_v2(pages,category,topic):
         m=YEAR.match(line)
         if not m: continue
         for j in range(i+1,min(len(lines),i+7)):
-            if SOL.search(lines[j]) or OPT.search(lines[j]) or ANS.search(lines[j]) or YEAR.match(lines[j]):
+            if SOL.search(lines[j]) or OPT.search(lines[j]) or ANS.search(lines[j]):
                 break
             n=NUM.match(lines[j])
             if n:
-                header=clean("\n".join(lines[i:j]))
-                header=header[m.start(1):].strip(" |")
+                header=clean(line[m.start(1):]+"\n"+"\n".join(lines[i+1:j]))
                 if EXAM.search(header):
                     heads.append((j,i,int(m.group(1)),header))
                 break
@@ -142,7 +141,7 @@ def self_test():
     page2="1. Çözümdeki numaralı liste.\nCevap, C'dir.\nİ2023 Adli Hakimlik (Orijinal Soru) |\n5.. İkinci örnek soru metni aşağıdakilerden hangisidir?\nA) Bir\nB) İki\nO) Üç\nD) Dört\nE) Beş\nÇÖZÜM: Örnek açıklama.\nCEVAP-E\n6. Kaynağı bilinmeyen soru aşağıdakilerden hangisidir?\nA) Bir B) İki C) Üç D) Dört E) Beş\nÇözüm: Açıklama burada.\nCevap Adır."
     rows,review=parse_v2({9:page1,10:page2},"Test","Konu")
     assert len(rows)==2 and [x["correct"] for x in rows]==[2,4] and rows[0]["source_page"]==9
-    assert rows[0]["exam_year"]==2024 and "2014 KPSS" in rows[0]["exam_name"]
+    assert rows[0]["exam_year"]==2024 and rows[0]["exam_name"].startswith("KPSS") and "2014 KPSS" in rows[0]["exam_name"]
     assert len(review)==1 and review[0]["reason"]=="exam_header_missing"
     bad="2024 KPSS\n7. Eksik şıklı örnek soru metni hangisidir?\nA) Bir B) İki D) Dört E) Beş\nÇözüm: Açıklama.\nCevap A'dır."
     rows,review=parse_v2({11:bad},"Test","Konu")
