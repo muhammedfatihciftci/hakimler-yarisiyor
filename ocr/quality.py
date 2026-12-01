@@ -4,12 +4,12 @@ import re
 import subprocess
 import unicodedata
 
-YEAR = re.compile(r"^[\s|İIl!.'\u2014]*1?((?:19|20)\d{2})(?=[\s|,.\-–—])")
+YEAR = re.compile(r"^[\s|İIl!.'(\u2014]*1?((?:19|20)\d{2})(?=[\s|,.\-–—A-Za-zÇĞİÖŞÜçğıöşü])")
 EXAM = re.compile(r"KPSS|h[aâ]k[iı]m|yarg[ıi]|s[ıi]nav|kaymakam|say[ıi][şs]tay|raport[öo]r|HMGS|SMMM|m[üu]fetti[şs]|uzman|denet[çc]i|ALES|YDS|icra m[üu]d[üu]r|or[iı]j[iı]nal soru|uyarlama",re.I)
 NUM = re.compile(r"^\s*(\d{1,3})[.,)][.)]?[ \t]+")
-OPT = re.compile(r"(?<![\w])([ABDE]|C[O0G]?|[O0]|©|[O0]G)\s*\)",re.I)
-SOL = re.compile(r"(?m)^[ \t|]*[ÇC][öo][z2][üu]m\s*[:;.]?",re.I)
-ANS = re.compile(r"(?<!\w)Cevap[ \t]*[.,:\-–]?[ \t]*([A-E])(?:[ \t]*[’'‘]?[ \t]*(?:dır|dir|dur|dür|tır|tir|tur|tür))?(?=[ \t]*(?:[.,;!]|$|\n))",re.I|re.M)
+OPT = re.compile(r"(?<![\w])(?:(?P<letter>[ABDE]|C[O0G]?|[O0]|©|[O0]G)\s*\)|(?P<copyright>©)(?=[ \t]+\S))")
+SOL = re.compile(r"(?m)^[ \t|.)\-–—]*?(?:[iIlşj]\s+|iş\s+)?[ÇC][öo][z2][üu]m[ \t]*[:;.]",re.I)
+ANS = re.compile(r"(?<!\w)Ce(?:[ \t]*-[ \t]*\n[ \t]*)?vap[ \t]*[.,:\-–]?[ \t]*([A-E])(?:[ \t]*[’'‘]?[ \t]*(?:dır|dir|dur|dür|tır|tir|tur|tür))?(?=[ \t]*(?:[.,;!]|$|\n))",re.I|re.M)
 INVALID = re.compile(r"soru\s+iptal\s+edil|sorunun\s+doğru\s+cevabı\s+(?:yok|bulunma)|doğru\s+seçenek\s+bulunma|cevap\s+anahtarı\s+hatalı",re.I)
 BONUS = re.compile(r"(?im)^\s*(?:ŞU\s*DA\s*SORULAB[İI]L[İI]R|SORU\s+\d+\s*:)")
 FOOT = re.compile(r"(?i)^(?:\d{1,3}\s+)?M[ÜU]ESS[İI]R.*SORU BANKASI|^[^/]{3,100}Hukuku\s*/")
@@ -70,7 +70,8 @@ def parse_v2(pages,category,topic):
             if n:
                 header=clean(line[m.start(1):]+"\n"+"\n".join(lines[i+1:j]))
                 if EXAM.search(header):
-                    heads.append((j,i,int(m.group(1)),header))
+                    if not any(h[0]==j for h in heads):
+                        heads.append((j,i,int(m.group(1)),header))
                 break
     candidates=[]
     for k,sm in enumerate(solutions):
@@ -107,7 +108,7 @@ def parse_v2(pages,category,topic):
         if bonus: solution=solution[:bonus.start()]
         answers=list(ANS.finditer(solution))
         options=list(OPT.finditer(body))
-        letters=[("C" if m.group(1).upper() in ("C","CO","C0","CG","O","0","©","OG","0G") else m.group(1).upper()) for m in options]
+        letters=[("C" if (m.group("letter") or m.group("copyright")) in ("C","CO","C0","CG","O","0","©","OG","0G") else m.group("letter")) for m in options]
         if reason is None:
             if INVALID.search(solution): reason="cancelled_or_invalid_answer"
             elif letters!=list("ABCDE"): reason="options_not_exactly_A_to_E"
@@ -146,4 +147,8 @@ def self_test():
     bad="2024 KPSS\n7. Eksik şıklı örnek soru metni hangisidir?\nA) Bir B) İki D) Dört E) Beş\nÇözüm: Açıklama.\nCevap A'dır."
     rows,review=parse_v2({11:bad},"Test","Konu")
     assert not rows and review[0]["reason"]=="options_not_exactly_A_to_E"
+    recovered="(2024KPSS |\n8. Örnek soru metni aşağıdakilerden hangisidir?\nA) Bir B) İki © Üç D) Dört E) Beş\n. Çözüm: Açıklama burada. Ce-\nvap C'dir.\n|2023 KPSS -\n2022 KPSS |\n9. İkinci örnek soru metni hangisidir?\nA) Bir B) İki C) Üç D) Dört E) Beş\ni Çözüm: Örnek açıklama.\nCevap B'dir."
+    rows,reviews=parse_v2({12:recovered},"Test","Konu")
+    assert len(rows)==2 and not reviews and [q["correct"] for q in rows]==[2,1]
+    assert rows[0]["exam_year"]==2024 and rows[1]["exam_year"]==2023
     print("Quality parser self-test passed",flush=True)
