@@ -283,7 +283,7 @@ def audit_run(book,pilot_pages,stage_drafts=False):
 
 
 
-def audit_v4(book,pilot_pages,stage_drafts=False):
+def audit_v4(book,pilot_pages,stage_drafts=False,manual_stage=False):
     from reconcile import regional_page,reconcile
     info=BOOKS[book]
     api=API()
@@ -337,20 +337,34 @@ def audit_v4(book,pilot_pages,stage_drafts=False):
         problem=set()
         for key in keys:
             rows=[r[key] for r in (a,b) if key in r]
-            result,_,_=reconcile(rows)
-            if result is None: problem.add(key[0])
+            # In manual mode a complete extraction suffices; re-read only structural gaps.
+            if manual_stage:
+                if not rows: problem.add(key[0])
+            else:
+                result,_,_=reconcile(rows)
+                if result is None: problem.add(key[0])
         # Recover starts missed by both readings; include nearby solution continuations.
         recognized={k[0] for k in keys}
         problem|={p for p in targets if p not in recognized}
         selected={p+d for p in problem for d in range(-2,4) if p+d in allowed}
+        if manual_stage:
+            # Reuse every already available regional reading, particularly the completed first book.
+            cached4=set(api.rpc("status",dict(book=book,hash=info["sha"],version="4"))["pages"])
+            selected|=cached4 & allowed
         c,cr=parse_book(read_pass("4",regional_page,selected,path))
     keys|=set(c)|set(cr)
-    accepted=[]; reviews=[]; counts={}
+    accepted=[]; reviews=[]; counts={}; manual_rows=[]
     complete_union=len(set(a)|set(b)|set(c))
     critical=high99=high95=high90=low=0
     for key in sorted(keys):
         rows=[r[key] for r in (a,b,c) if key in r]
         item,reason,score=reconcile(rows)
+        if manual_stage and rows:
+            # Do not invent missing values or mix unresolved text across readings.
+            # Prefer consensus; otherwise retain one structurally complete source reading.
+            chosen=dict(item if item is not None else rows[0])
+            chosen["verification"]="manual_review_required"
+            manual_rows.append(chosen)
         if item is not None:
             accepted.append(item)
         else:
@@ -366,10 +380,16 @@ def audit_v4(book,pilot_pages,stage_drafts=False):
     staged=skipped=0
     for group in batches(accepted,10):
         api.rpc("candidates_v4",{**common,"rows":group})
-        if stage_drafts and pilot_pages==0:
+        if stage_drafts and pilot_pages==0 and not manual_stage:
             stats=api.rpc("stage",{**common,"rows":group})
             staged+=stats["saved"];skipped+=stats["skipped"]
     for group in batches(reviews,10): api.rpc("review",{**common,"rows":group})
+    if manual_stage and stage_drafts and pilot_pages==0:
+        # The existing guarded staging RPC deduplicates and always inserts active=false.
+        for group in batches(manual_rows,10):
+            stats=api.rpc("stage",{**common,"rows":group})
+            staged+=stats["saved"];skipped+=stats["skipped"]
+        print(f"Manual review import: complete_drafts_considered={len(manual_rows)}; new_drafts={staged}; skipped_or_duplicate={skipped}; incomplete_candidates={len(keys)-len(manual_rows)}; no questions activated",flush=True)
     print(f"OCR 4 result: pages={len(targets)}; regional_pages={len(selected)}; primary_complete={len(a)}; secondary_complete={len(b)}; regional_complete={len(c)}; union_candidates={len(keys)}; structurally_complete_union={complete_union}; field_consensus={len(accepted)}; review={len(reviews)}; new_drafts={staged}; skipped={skipped}; no questions activated",flush=True)
     # Aggregate counts only, never expose copyrighted text or credentials in public logs.
     safe_counts={k:v for k,v in counts.items() if re.fullmatch(r"[a-z0-9_:,]+",k)}
@@ -480,6 +500,7 @@ def main():
     parser.add_argument("--check-cache",action="store_true")
     parser.add_argument("--verify-source",action="store_true")
     parser.add_argument("--quality-v4",action="store_true")
+    parser.add_argument("--manual-stage",action="store_true")
     args=parser.parse_args()
     if args.self_test:
         from reconcile import self_test as consensus_test
@@ -489,7 +510,7 @@ def main():
     if args.check_cache:
         check_cache(args.book,args.pilot_pages,args.verify_source,args.quality_v4);return
     if args.quality_v4:
-        audit_v4(args.book,args.pilot_pages,args.stage_drafts);return
+        audit_v4(args.book,args.pilot_pages,args.stage_drafts,args.manual_stage);return
     if args.verify_source:
         audit_run(args.book,args.pilot_pages,args.stage_drafts);return
     run(args.book,args.pilot_pages,args.stage_drafts)

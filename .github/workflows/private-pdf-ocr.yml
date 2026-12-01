@@ -44,7 +44,7 @@ jobs:
       fail-fast: false
       max-parallel: 2
       matrix:
-        book: ${{ fromJSON(github.event_name == 'push' && '["milletlerarasi"]' || inputs.book == 'all' && '["anayasa","borclar","ceza-genel","ceza-ozel-cmk","medeni","medeni-usul","milletlerarasi","ticaret","vergi","icra","idare","iyuk","is"]' || format('["{0}"]', inputs.book)) }}
+        book: ${{ fromJSON(github.event_name == 'push' && '["milletlerarasi","is","ceza-genel","borclar","medeni-usul","iyuk","icra","medeni","ceza-ozel-cmk","ticaret","anayasa","vergi","idare"]' || inputs.book == 'all' && '["anayasa","borclar","ceza-genel","ceza-ozel-cmk","medeni","medeni-usul","milletlerarasi","ticaret","vergi","icra","idare","iyuk","is"]' || format('["{0}"]', inputs.book)) }}
     concurrency:
       group: ocr-${{ matrix.book }}
       cancel-in-progress: false
@@ -96,5 +96,5 @@ jobs:
         run: |
           args=(--book "$OCR_BOOK" --pilot-pages "$OCR_PILOT")
           if [[ "$OCR_STAGE" == "true" ]]; then args+=(--stage-drafts); fi
-          if [[ "${{ github.event_name }}" == "push" ]]; then args+=(--verify-source --quality-v4); fi
+          if [[ "${{ github.event_name }}" == "push" ]]; then args+=(--verify-source --quality-v4 --manual-stage); fi
           /usr/bin/python3 ocr/import.py "${args[@]}"
