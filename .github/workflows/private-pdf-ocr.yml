@@ -2,7 +2,7 @@ name: Private PDF OCR
 on:
   push:
     branches: [main]
-    paths: ["ocr/quality.py"]
+    paths: ["ocr/quality.py", ".github/workflows/private-pdf-ocr.yml"]
   workflow_dispatch:
     inputs:
       book:
@@ -52,20 +52,36 @@ jobs:
       - uses: actions/checkout@11bd71901bbe5b1630ceea73d27597364c9af683
         with:
           persist-credentials: false
+      - name: Check existing OCR checkpoint
+        id: checkpoint
+        env:
+          OCR_EMAIL: ${{ secrets.OCR_EMAIL }}
+          OCR_PASSWORD: ${{ secrets.OCR_PASSWORD }}
+          OCR_BOOK: ${{ matrix.book }}
+          OCR_PILOT: ${{ github.event_name == 'push' && '18' || format('{0}', inputs.pilot_pages) }}
+        run: /usr/bin/python3 ocr/import.py --book "$OCR_BOOK" --pilot-pages "$OCR_PILOT" --check-cache
       - name: Install OCR on cloud runner
+        if: steps.checkpoint.outputs.needs_ocr == 'true'
+        shell: bash
         run: |
-          set -e
-          # Both are official signed Ubuntu mirrors; the runner is ephemeral.
-          for attempt in 1 2 3; do
-            if sudo apt-get -o Acquire::Retries=3 update -qq && sudo apt-get -o Acquire::Retries=3 install -y --no-install-recommends tesseract-ocr tesseract-ocr-tur poppler-utils python3-opencv; then
+          set -euo pipefail
+          # Fresh lists and explicit source list prevent APT selecting stale security.ubuntu.com URLs.
+          # Preserve Ubuntu archive signature verification; no unsigned packages.
+          for mirror in https://archive.ubuntu.com/ubuntu https://us.archive.ubuntu.com/ubuntu; do
+            work=$(mktemp -d)
+            chmod 755 "$work"
+            mkdir -p "$work/lists"
+            chmod 755 "$work/lists"
+            for suite in noble noble-updates noble-security; do
+              echo "deb [signed-by=/usr/share/keyrings/ubuntu-archive-keyring.gpg] $mirror $suite main universe"
+            done > "$work/ocr.list"
+            opts=(-o "Dir::Etc::sourcelist=$work/ocr.list" -o "Dir::Etc::sourceparts=-" -o "Dir::State::lists=$work/lists" -o Acquire::Retries=2 -o Acquire::https::Timeout=30)
+            if sudo apt-get "${opts[@]}" update -qq && sudo apt-get "${opts[@]}" install -y --no-install-recommends tesseract-ocr tesseract-ocr-tur poppler-utils python3-opencv; then
               /usr/bin/python3 -c "import cv2, numpy"
               tesseract --list-langs | grep -qx tur
               exit 0
             fi
-            if [ -f /etc/apt/sources.list.d/ubuntu.sources ]; then
-              sudo sed -i 's|security.ubuntu.com/ubuntu|archive.ubuntu.com/ubuntu|g' /etc/apt/sources.list.d/ubuntu.sources
-            fi
-            sleep $((attempt * 5))
+            sudo rm -rf -- "$work"
           done
           exit 1
       - name: Validate parser

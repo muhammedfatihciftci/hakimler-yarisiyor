@@ -174,16 +174,9 @@ def split_contiguous(pages):
     if block:
         yield block
 
-def run(book,pilot_pages,stage_drafts=False):
+def required_pages(book,pilot_pages):
     info=BOOKS[book]
-    api=API()
-    print("Step: download private PDF",flush=True)
-    pdf=api.pdf(book)
-    print("Step: verify source fingerprint",flush=True)
-    if hashlib.sha256(pdf).hexdigest()!=info["sha"]:
-        raise RuntimeError("PDF differs from the verified source edition; do not use this chapter map")
-    common=dict(book=book,hash=info["sha"],version="2")
-    chapters=info["chapters"]
+    chapters=info['chapters']
     required=[]
     for i,chapter in enumerate(chapters):
         if chapter[1] is None:
@@ -197,6 +190,30 @@ def run(book,pilot_pages,stage_drafts=False):
             required=sorted({p for start,size in zip(starts,sizes) for p in required[start:start+size]})
         else:
             required=required[:pilot_pages]
+    return required
+
+
+def check_cache(book,pilot_pages):
+    info=BOOKS[book]
+    cached=set(API().rpc('status',dict(book=book,hash=info['sha'],version='2'))['pages'])
+    required=required_pages(book,pilot_pages)
+    missing=len(set(required)-cached)
+    print(f'Checkpoint: {len(required)-missing}/{len(required)} pages cached',flush=True)
+    with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
+        out.write('needs_ocr='+('true' if missing else 'false')+'\n')
+
+
+def run(book,pilot_pages,stage_drafts=False):
+    info=BOOKS[book]
+    api=API()
+    print("Step: download private PDF",flush=True)
+    pdf=api.pdf(book)
+    print("Step: verify source fingerprint",flush=True)
+    if hashlib.sha256(pdf).hexdigest()!=info["sha"]:
+        raise RuntimeError("PDF differs from the verified source edition; do not use this chapter map")
+    common=dict(book=book,hash=info["sha"],version="2")
+    chapters=info["chapters"]
+    required=required_pages(book,pilot_pages)
     print("Step: read OCR checkpoint",flush=True)
     cached=set(api.rpc("status",common)["pages"])
     missing=[p for p in required if p not in cached]
@@ -270,11 +287,14 @@ def main():
     parser.add_argument("--pilot-pages",type=int,default=0)
     parser.add_argument("--self-test",action="store_true")
     parser.add_argument("--stage-drafts",action="store_true")
+    parser.add_argument("--check-cache",action="store_true")
     args=parser.parse_args()
     if args.self_test:
         self_test();quality_self_test();return
     if not args.book or not 0<=args.pilot_pages<=600:
         parser.error("Invalid book or pilot page count")
+    if args.check_cache:
+        check_cache(args.book,args.pilot_pages);return
     run(args.book,args.pilot_pages,args.stage_drafts)
 
 if __name__=="__main__":
