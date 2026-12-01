@@ -13,7 +13,7 @@ import urllib.request
 import urllib.error
 import unicodedata
 import sys
-from quality import preprocess_page, parse_v2, self_test as quality_self_test
+from quality import preprocess_page, independent_page, compare_fields, parse_v2, self_test as quality_self_test
 
 BOOKS = json.loads(Path(__file__).with_name("books.json").read_text(encoding="utf-8"))
 BASE = "https://labzhqsgyothwwxjlapu.supabase.co"
@@ -193,10 +193,101 @@ def required_pages(book,pilot_pages):
     return required
 
 
-def check_cache(book,pilot_pages):
+
+def audit_context(book,pilot_pages):
+    targets=set(required_pages(book,pilot_pages))
+    allowed=set(required_pages(book,0))
+    context={p+d for p in targets for d in range(-2,3) if p+d in allowed}
+    return targets,sorted(context)
+
+def audit_run(book,pilot_pages):
+    if pilot_pages<=0:
+        raise RuntimeError("Verification requires a bounded pilot")
+    info=BOOKS[book]
+    api=API()
+    pdf=api.pdf(book)
+    if hashlib.sha256(pdf).hexdigest()!=info["sha"]:
+        raise RuntimeError("PDF differs from the verified source edition; do not use this chapter map")
+    targets,context=audit_context(book,pilot_pages)
+    by_version={}
+    with tempfile.TemporaryDirectory() as tmp:
+        path=str(Path(tmp)/"source.pdf")
+        Path(path).write_bytes(pdf)
+        del pdf
+        for version,reader in [("2",preprocess_page),("3",independent_page)]:
+            common=dict(book=book,hash=info["sha"],version=version)
+            cached=set(api.rpc("status",common)["pages"])
+            missing=[p for p in context if p not in cached]
+            print(f"Verification pass {version}: selected={len(context)}, cached={len(context)-len(missing)}",flush=True)
+            with concurrent.futures.ThreadPoolExecutor(max_workers=min(3,os.cpu_count() or 2)) as pool:
+                group=[]
+                for p,body in pool.map(reader,[(path,p) for p in missing]):
+                    group.append(dict(page=p,body=body[:60000]))
+                    if len(group)==8:
+                        api.rpc("put_pages",{**common,"rows":group});group=[]
+                if group: api.rpc("put_pages",{**common,"rows":group})
+            pages={}
+            for start in range(1,info["pages"]+1,20):
+                if not any(start<=p<start+20 for p in context): continue
+                for row in api.rpc("get_pages",{**common,"start":start}):
+                    if row["page"] in context: pages[row["page"]]=row["body"]
+            if set(pages)!=set(context): raise RuntimeError("OCR checkpoint is incomplete")
+            by_version[version]=pages
+    parsed={}
+    for version,pages in by_version.items():
+        ok={}; review={}
+        for i,chapter in enumerate(info["chapters"]):
+            first,topic=chapter[:2]
+            if topic is None: continue
+            last=info["chapters"][i+1][0]-1 if i+1<len(info["chapters"]) else info["pages"]
+            category=chapter[2] if len(chapter)>2 else info["category"]
+            for block in split_contiguous({p:t for p,t in pages.items() if first<=p<=last}):
+                good,bad=parse_v2(block,category,topic)
+                for item in good:
+                    key=(item["source_page"],item["number"])
+                    if key[0] in targets: ok[key]=item
+                for item in bad:
+                    key=(item["page"],item["number"])
+                    if key[0] in targets: review[key]=item
+        parsed[version]=(ok,review)
+    a,ar=parsed["2"]; b,br=parsed["3"]
+    keys=set(a)|set(ar)|set(b)|set(br)
+    exact=single=conflict=unresolved=0
+    accepted=[]; reviews=[]
+    for key in sorted(keys):
+        x,y=a.get(key),b.get(key)
+        if x and y:
+            diff=compare_fields(x,y)
+            if not diff:
+                exact+=1
+                accepted.append({**x,"verification":"two_ocr_passes_agree"})
+            else:
+                conflict+=1
+                reviews.append(dict(page=key[0],number=key[1],reason="two_pass_conflict:"+",".join(diff),excerpt=json.dumps({"pass2":x,"pass3":y},ensure_ascii=False)[:12000]))
+        elif x or y:
+            single+=1
+            item=x or y
+            reviews.append(dict(page=key[0],number=key[1],reason="single_pass_only",excerpt=json.dumps(item,ensure_ascii=False)[:12000]))
+        else:
+            unresolved+=1
+            reviews.append(ar.get(key) or br[key])
+    common=dict(book=book,hash=info["sha"],version="3")
+    for group in batches(accepted,10):
+        api.rpc("candidates_v3",{**common,"rows":group})
+    for group in batches(reviews,10):
+        api.rpc("review",{**common,"rows":group})
+    print(f"Verification v3: target_pages={len(targets)}; context_pages={len(context)}; primary_complete={len(a)}; independent_complete={len(b)}; union_candidates={len(keys)}; agreement={exact}; single_pass={single}; conflicts={conflict}; unresolved={unresolved}; structurally_complete_union={exact+single+conflict}",flush=True)
+    print("Audit only: no questions activated or staged",flush=True)
+
+
+def check_cache(book,pilot_pages,verify_source=False):
     info=BOOKS[book]
     cached=set(API().rpc('status',dict(book=book,hash=info['sha'],version='2'))['pages'])
     required=required_pages(book,pilot_pages)
+    if verify_source:
+        _,required=audit_context(book,pilot_pages)
+        independent=set(API().rpc('status',dict(book=book,hash=info['sha'],version='3'))['pages'])
+        cached=cached & independent
     missing=len(set(required)-cached)
     print(f'Checkpoint: {len(required)-missing}/{len(required)} pages cached',flush=True)
     with open(os.environ['GITHUB_OUTPUT'],'a',encoding='utf-8') as out:
@@ -288,13 +379,16 @@ def main():
     parser.add_argument("--self-test",action="store_true")
     parser.add_argument("--stage-drafts",action="store_true")
     parser.add_argument("--check-cache",action="store_true")
+    parser.add_argument("--verify-source",action="store_true")
     args=parser.parse_args()
     if args.self_test:
         self_test();quality_self_test();return
     if not args.book or not 0<=args.pilot_pages<=600:
         parser.error("Invalid book or pilot page count")
     if args.check_cache:
-        check_cache(args.book,args.pilot_pages);return
+        check_cache(args.book,args.pilot_pages,args.verify_source);return
+    if args.verify_source:
+        audit_run(args.book,args.pilot_pages);return
     run(args.book,args.pilot_pages,args.stage_drafts)
 
 if __name__=="__main__":

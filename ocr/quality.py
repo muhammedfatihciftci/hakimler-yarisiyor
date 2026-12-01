@@ -7,8 +7,8 @@ import unicodedata
 YEAR = re.compile(r"^[\s|İIl!.'(\u2014]*1?((?:19|20)\d{2})(?=[\s|,.\-–—A-Za-zÇĞİÖŞÜçğıöşü])")
 EXAM = re.compile(r"KPSS|h[aâ]k[iı]m|yarg[ıi]|s[ıi]nav|kaymakam|say[ıi][şs]tay|raport[öo]r|HMGS|SMMM|m[üu]fetti[şs]|uzman|denet[çc]i|ALES|YDS|icra m[üu]d[üu]r|or[iı]j[iı]nal soru|uyarlama",re.I)
 NUM = re.compile(r"^\s*(\d{1,3})[.,)][.)]?[ \t]+")
-OPT = re.compile(r"(?<![\w])(?:(?P<letter>[ABDE]|C[O0G]?|[O0]|©|[O0]G)\s*\)|(?P<copyright>©)(?=[ \t]+\S))")
-SOL = re.compile(r"(?m)^[ \t|.)\-–—]*?(?:[iIlşj]\s+|iş\s+)?[ÇC][öo][z2][üu]m[ \t]*[:;.]",re.I)
+OPT = re.compile(r"(?<![\w])(?:(?P<letter>[ABDE]|C[CO0G]?|[O0]|©|[O0]G)\s*\)|(?P<copyright>©)(?=[ \t]+\S))")
+SOL = re.compile(r"(?m)^[ \t|.,:)\-–—]*?(?:[iIlşj]\s+|iş\s+)?[ÇC][öo][z2][üu]m[ \t]*[:;.]",re.I)
 ANS = re.compile(r"(?<!\w)Ce(?:[ \t]*-[ \t]*\n[ \t]*)?vap[ \t]*[.,:\-–]?[ \t]*([A-E])(?:[ \t]*[’'‘]?[ \t]*(?:dır|dir|dur|dür|tır|tir|tur|tür))?(?=[ \t]*(?:[.,;!]|$|\n))",re.I|re.M)
 INVALID = re.compile(r"soru\s+iptal\s+edil|sorunun\s+doğru\s+cevabı\s+(?:yok|bulunma)|doğru\s+seçenek\s+bulunma|cevap\s+anahtarı\s+hatalı",re.I)
 BONUS = re.compile(r"(?im)^\s*(?:ŞU\s*DA\s*SORULAB[İI]L[İI]R|SORU\s+\d+\s*:)")
@@ -63,8 +63,8 @@ def parse_v2(pages,category,topic):
     for i,line in enumerate(lines):
         m=YEAR.match(line)
         if not m: continue
-        for j in range(i+1,min(len(lines),i+7)):
-            if SOL.search(lines[j]) or OPT.search(lines[j]) or ANS.search(lines[j]):
+        for j in range(i+1,min(len(lines),i+9)):
+            if SOL.search(lines[j]) or (OPT.search(lines[j]) and not YEAR.match(lines[j])) or ANS.search(lines[j]):
                 break
             n=NUM.match(lines[j])
             if n:
@@ -108,7 +108,7 @@ def parse_v2(pages,category,topic):
         if bonus: solution=solution[:bonus.start()]
         answers=list(ANS.finditer(solution))
         options=list(OPT.finditer(body))
-        letters=[("C" if (m.group("letter") or m.group("copyright")) in ("C","CO","C0","CG","O","0","©","OG","0G") else m.group("letter")) for m in options]
+        letters=[("C" if (m.group("letter") or m.group("copyright")).upper() in ("C","CC","CO","C0","CG","O","0","©","OG","0G") else m.group("letter").upper()) for m in options]
         if reason is None:
             if INVALID.search(solution): reason="cancelled_or_invalid_answer"
             elif letters!=list("ABCDE"): reason="options_not_exactly_A_to_E"
@@ -152,3 +152,33 @@ def self_test():
     assert len(rows)==2 and not reviews and [q["correct"] for q in rows]==[2,1]
     assert rows[0]["exam_year"]==2024 and rows[1]["exam_year"]==2023
     print("Quality parser self-test passed",flush=True)
+
+def independent_page(args):
+    """A separately rendered OCR pass, deliberately using a different segmentation."""
+    import cv2
+    import numpy as np
+    pdf,page=args
+    raster=subprocess.run(["pdftoppm","-f",str(page),"-l",str(page),"-singlefile","-scale-to","3900","-gray","-png",pdf],capture_output=True,timeout=120,check=True).stdout
+    img=cv2.imdecode(np.frombuffer(raster,np.uint8),cv2.IMREAD_GRAYSCALE)
+    if img is None:
+        raise RuntimeError("Page rendering failed")
+    h,w=img.shape
+    img=img[int(.06*h):int(.985*h),int(.025*w):int(.975*w)].copy()
+    binary=cv2.adaptiveThreshold(img,255,cv2.ADAPTIVE_THRESH_GAUSSIAN_C,cv2.THRESH_BINARY,41,13)
+    ink=255-binary
+    rules=cv2.morphologyEx(ink,cv2.MORPH_OPEN,cv2.getStructuringElement(cv2.MORPH_RECT,(max(60,int(w*.15)),1)))
+    binary[rules>0]=255
+    ok,buffer=cv2.imencode(".png",binary)
+    if not ok:
+        raise RuntimeError("Page rendering failed")
+    out=subprocess.run(["tesseract","stdin","stdout","-l","tur","--psm","4"],input=buffer.tobytes(),capture_output=True,timeout=180,check=True,env={**os.environ,"OMP_THREAD_LIMIT":"1"})
+    return page,out.stdout.decode("utf-8",errors="replace")
+
+def compare_fields(a,b):
+    # NFC and whitespace only: punctuation, negation, digits and letters remain significant.
+    def canon(v):
+        return " ".join(unicodedata.normalize("NFC",str(v)).split())
+    fields=("stem","exam_name","exam_year","correct","explanation","category","topic")
+    mismatch=[f for f in fields if canon(a[f])!=canon(b[f])]
+    mismatch += ["choices"] if [canon(x) for x in a["choices"]]!=[canon(x) for x in b["choices"]] else []
+    return mismatch
