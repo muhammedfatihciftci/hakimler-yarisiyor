@@ -1,0 +1,642 @@
+{
+  "anayasa": {
+    "sha": "29a04d0f16d43305568bd6c389f69bf59914952ac5ea3303d36ed5cf03f3736c",
+    "pages": 508,
+    "category": "Anayasa Hukuku",
+    "chapters": [
+      [
+        8,
+        "Genel Esaslar ve Anayasa Tarihi"
+      ],
+      [
+        48,
+        "Temel Hak ve Ödevler"
+      ],
+      [
+        108,
+        "Siyasi Partiler ve Seçimler"
+      ],
+      [
+        147,
+        "Yasama"
+      ],
+      [
+        301,
+        "Yürütme"
+      ],
+      [
+        357,
+        "Yargı"
+      ],
+      [
+        455,
+        "Anayasa Değişikliği"
+      ],
+      [
+        470,
+        "Mali ve Ekonomik Hükümler – Çeşitli Hükümler"
+      ],
+      [
+        474,
+        null
+      ]
+    ]
+  },
+  "borclar": {
+    "sha": "5b4b997a4194e85892b6e511b7b8ca3915b5431b196e0382c0a65a78f0afec4c",
+    "pages": 368,
+    "category": "Borçlar Hukuku",
+    "chapters": [
+      [
+        9,
+        "Borç İlişkisi ve Özellikleri"
+      ],
+      [
+        33,
+        "Hukuki İşlemler ve Öneri-Kabul"
+      ],
+      [
+        62,
+        "İrade ve Beyan Arasındaki Uygunsuzluk Hâlleri ile Aşırı Yararlanma"
+      ],
+      [
+        94,
+        "Temsil İlişkisi"
+      ],
+      [
+        106,
+        "Haksız Fiil Sorumluluğu"
+      ],
+      [
+        136,
+        "Kusursuz Sorumluluk Hâlleri"
+      ],
+      [
+        164,
+        "Sebepsiz Zenginleşme"
+      ],
+      [
+        172,
+        "İfa ve Borç İlişkilerinin 3. Kişilere Etkisi"
+      ],
+      [
+        193,
+        "Alacaklı ve Borçlu Temerrüdü"
+      ],
+      [
+        215,
+        "Borç İlişkilerinde Özel Durumlar"
+      ],
+      [
+        255,
+        "Borcu Sona Erdiren Hâller ve Zamanaşımı"
+      ],
+      [
+        288,
+        null
+      ],
+      [
+        289,
+        "Borçlar Hukuku Özel Hükümler"
+      ],
+      [
+        367,
+        null
+      ]
+    ]
+  },
+  "ceza-genel": {
+    "sha": "c35749397cab4697c74413cd7e53814876e48b88d0965274bc4689134f4a5320",
+    "pages": 242,
+    "category": "Ceza Hukuku Genel Hükümler",
+    "chapters": [
+      [
+        9,
+        "Ceza Hukukuna Hâkim Olan İlkeler – Suç Kavramı – Kişi, Yer ve Zaman Bakımından Uygulama"
+      ],
+      [
+        41,
+        "Suç Teorisi – Suçun Unsurları – Kusur – Hukuka Uygunluk ve Aykırılık – Teşebbüs – İştirak – İçtima"
+      ],
+      [
+        156,
+        "Cezalar – Yaptırım Hukuku – Güvenlik Tedbirleri – Tekerrür – Cezanın Bireyselleştirilmesi – Suçluların İadesi"
+      ],
+      [
+        215,
+        "Dava ve Ceza Zamanaşımları – Koşullu Salıverme"
+      ],
+      [
+        240,
+        null
+      ]
+    ]
+  },
+  "ceza-ozel-cmk": {
+    "sha": "8459c2acfc4b1e3b0403b356caae2b0e6e78e43ddb3ddcbeb741bcd36d4607b8",
+    "pages": 423,
+    "category": "Ceza Hukuku Özel Hükümler",
+    "chapters": [
+      [
+        11,
+        "Ceza Özel Hükümleri Hukuku"
+      ],
+      [
+        114,
+        null
+      ],
+      [
+        133,
+        "CMK’nın Konusu ve İlkeleri ile Görev ve Yetki",
+        "Ceza Muhakemesi Hukuku"
+      ],
+      [
+        172,
+        "İddia-Savunma Makamı, Yargılama Unsurları ve Taraflar",
+        "Ceza Muhakemesi Hukuku"
+      ],
+      [
+        213,
+        "Ceza Muhakemesinde İspat ve Kanıt",
+        "Ceza Muhakemesi Hukuku"
+      ],
+      [
+        243,
+        "Koruma Tedbirleri ve Koruma Tedbirleri Nedeniyle Tazminat",
+        "Ceza Muhakemesi Hukuku"
+      ],
+      [
+        313,
+        "Soruşturma ve Kovuşturma Evresi ile Hüküm",
+        "Ceza Muhakemesi Hukuku"
+      ],
+      [
+        401,
+        "Kanun Yolları ve Yargılama Giderleri",
+        "Ceza Muhakemesi Hukuku"
+      ],
+      [
+        419,
+        null
+      ]
+    ]
+  },
+  "medeni": {
+    "sha": "f0afae5944df1dd21d16604e370cb0b65978e8efa24908cdf5a57b48e38414a8",
+    "pages": 347,
+    "category": "Medeni Hukuk",
+    "chapters": [
+      [
+        9,
+        "Medeni Hukuka Giriş ve Başlangıç Hükümleri"
+      ],
+      [
+        48,
+        "Kişiler Hukuku – Gerçek Kişiler"
+      ],
+      [
+        102,
+        "Kişiler Hukuku – Tüzel Kişiler"
+      ],
+      [
+        120,
+        "Aile Hukuku – Nişanlanma, Evlenme ve Aile Konutu"
+      ],
+      [
+        142,
+        "Aile Hukuku – Boşanma ve Edinilmiş Mallara Katılma Rejimi"
+      ],
+      [
+        169,
+        "Aile Hukuku – Soy Bağı, Evlat Edinme, Velayet ve Vesayet"
+      ],
+      [
+        189,
+        "Miras Hukuku – Zümre Sistemi, Evlatlığın Mirasçılığı, Saklı Pay ve Tenkis Davası"
+      ],
+      [
+        211,
+        "Miras Hukuku – Ölüme Bağlı Tasarruflar ve İptali"
+      ],
+      [
+        236,
+        "Miras Hukuku – Mirasın Geçmesi, Mirastan Yoksunluk, Red, Denkleştirme, İstihkak, Resmi Tasfiye"
+      ],
+      [
+        251,
+        "Eşya Hukuku – Eşya Kavramı ve Zilyetlik"
+      ],
+      [
+        269,
+        "Eşya Hukuku – Tapu Sicili ve Yolsuz Tescil"
+      ],
+      [
+        284,
+        "Eşya Hukuku – Ayni Haklar ve Mülkiyet Hakkı"
+      ],
+      [
+        312,
+        "Eşya Hukuku – Sınırlı Ayni Haklar ve Rehin Hakları"
+      ],
+      [
+        337,
+        null
+      ]
+    ]
+  },
+  "medeni-usul": {
+    "sha": "c8ee732b11e8397c1d86952eb9bc6bd97802d09029fc69ffe294e518272182f5",
+    "pages": 278,
+    "category": "Medeni Usul Hukuku",
+    "chapters": [
+      [
+        9,
+        "Görev, Yetki ve Yargılamaya Hakim Olan İlkeler ile Genel Hükümler"
+      ],
+      [
+        44,
+        "Hakimin Yasaklılığı, Reddi, Hukuki Sorumluluğu ile Taraflar, Süreler, Teminat, Eski Hale Getirme ve Adli Tatil"
+      ],
+      [
+        91,
+        "Dava Çeşitleri, Dava Şartları ve İlk İtirazlar"
+      ],
+      [
+        110,
+        "Yazılı Yargılama Usulü"
+      ],
+      [
+        158,
+        "İspat ve Deliller"
+      ],
+      [
+        197,
+        "Hüküm ve Davaya Son Veren Taraf İşlemleri"
+      ],
+      [
+        213,
+        "Kanun Yolları"
+      ],
+      [
+        230,
+        "Basit Yargılama Usulü ile Yargılama Giderleri ve Adli Yardım"
+      ],
+      [
+        243,
+        "Çekişmesiz Yargı, Geçici Hukuki Tedbirler ile Tahkim ve Arabuluculuk"
+      ],
+      [
+        265,
+        null
+      ]
+    ]
+  },
+  "milletlerarasi": {
+    "sha": "8c3e54afbc245e261049f5d92cb0fe79cbdb45e58e6ea8001f01a25f58f9d160",
+    "pages": 222,
+    "category": "Milletlerarası Kamu Hukuku",
+    "chapters": [
+      [
+        9,
+        "Tarihsel Gelişim ve Kuram"
+      ],
+      [
+        18,
+        "Uluslararası Hukukun Kaynakları"
+      ],
+      [
+        59,
+        "Uluslararası Hukukta Kişilik ve Teşkilatlar"
+      ],
+      [
+        86,
+        "Uyuşmazlıkların Çözüm Yolları"
+      ],
+      [
+        98,
+        "Devletin Yargı Muafiyeti ve Diplomatik İmtiyaz ve Muafiyetler"
+      ],
+      [
+        103,
+        "Uluslararası Hukukta Devletin Yetkisi ve Devletlerin Sorumluluğu"
+      ],
+      [
+        109,
+        "Uluslararası Hukuk Alt Dalları"
+      ],
+      [
+        157,
+        "Genel Hükümler, Kanunlar İhtilafı Hukuku ve Usul Hukuku",
+        "Milletlerarası Özel Hukuk"
+      ],
+      [
+        186,
+        "Türk Vatandaşlık Hukuku",
+        "Milletlerarası Özel Hukuk"
+      ],
+      [
+        204,
+        "Yabancılar Hukuku",
+        "Milletlerarası Özel Hukuk"
+      ]
+    ]
+  },
+  "ticaret": {
+    "sha": "fe9cafa650de05fca04f5b404e32d9f83522e957de2877902db6a4abc8d0968e",
+    "pages": 461,
+    "category": "Ticaret Hukuku",
+    "chapters": [
+      [
+        9,
+        "Ticari İş, Ticari İşletme, Ticari Hükümler ve Ticari Davalar"
+      ],
+      [
+        45,
+        "Tacir ve Tacir Olmanın Hukuki Sonuçları"
+      ],
+      [
+        71,
+        "Tacir Yardımcıları"
+      ],
+      [
+        106,
+        "Ticaret Unvanı, Ticaret Sicili ve Ticari Defterler"
+      ],
+      [
+        130,
+        "Haksız Rekabet – Marka – Cari Hesap"
+      ],
+      [
+        149,
+        null
+      ],
+      [
+        166,
+        "Şirket Kavramı, Adi Şirketler ve Ticaret Şirketleri"
+      ],
+      [
+        204,
+        "Kollektif Şirket"
+      ],
+      [
+        226,
+        "Komandit Şirket ve Limited Şirket"
+      ],
+      [
+        249,
+        "Anonim Şirket ve Kooperatifler"
+      ],
+      [
+        294,
+        null
+      ],
+      [
+        327,
+        "Kıymetli Evrak ve Kambiyo Senetleri"
+      ],
+      [
+        349,
+        "Poliçe, Poliçenin Unsurları, Poliçenin Devri ve Aval"
+      ],
+      [
+        391,
+        "Bono, Bononun Unsurları ve Bononun Devri"
+      ],
+      [
+        427,
+        "Çek, Çekin Unsurları, Çekin Devri ve Çek Türleri"
+      ],
+      [
+        458,
+        null
+      ]
+    ]
+  },
+  "vergi": {
+    "sha": "48863ccdccf2b5fc3681911e27cbdf36be3eae3727c94e32e69c499729430cdf",
+    "pages": 434,
+    "category": "Vergi Hukuku",
+    "chapters": [
+      [
+        9,
+        "Vergi Hukukuna Giriş ve Temel Kavramlar"
+      ],
+      [
+        41,
+        "Verginin Tarafları, Vergilendirme Yöntemleri ve Vergilendirme Süreci",
+        "Vergi Usul Hukuku"
+      ],
+      [
+        82,
+        "Mükellefin Ödevleri ve Vergi Denetimi",
+        "Vergi Usul Hukuku"
+      ],
+      [
+        116,
+        "Vergi Borcunu Sonlandıran veya Azaltan Unsurlar",
+        "Vergi Usul Hukuku"
+      ],
+      [
+        172,
+        "Vergi Suçları ve Cezaları"
+      ],
+      [
+        210,
+        "Vergi Alacaklarının Güvence Altına Alınması ve Tahsili"
+      ],
+      [
+        236,
+        "Vergi Hukukunda Süreler, Değerleme ve Vergi Yargısı"
+      ],
+      [
+        265,
+        null
+      ],
+      [
+        271,
+        "Gelir Vergisi",
+        "Türk Vergi Sistemi"
+      ],
+      [
+        349,
+        "Kurumlar Vergisi",
+        "Türk Vergi Sistemi"
+      ],
+      [
+        372,
+        "Katma Değer Vergisi",
+        "Türk Vergi Sistemi"
+      ],
+      [
+        391,
+        "Diğer Harcama Vergileri",
+        "Türk Vergi Sistemi"
+      ],
+      [
+        410,
+        "Servet Vergileri",
+        "Türk Vergi Sistemi"
+      ]
+    ]
+  },
+  "icra": {
+    "sha": "fdf843f1882e82dae8ddea8dd13252a69acd5eed5a72e9cf8310627dff7aae0a",
+    "pages": 366,
+    "category": "İcra ve İflas Hukuku",
+    "chapters": [
+      [
+        9,
+        "Genel Hükümler ve Temel Kavramlar"
+      ],
+      [
+        43,
+        "Genel Haciz Yolu – Genel Bilgiler, Takip Talebi, Ödeme Emri, İtiraz"
+      ],
+      [
+        97,
+        "Genel Haciz Yolu – Haciz, Satış, İhalenin Feshi, Paraların Paylaştırılması"
+      ],
+      [
+        153,
+        "İlamlı İcra"
+      ],
+      [
+        165,
+        "Rehnin ve İpoteğin Paraya Çevrilmesi Yoluyla Takip"
+      ],
+      [
+        178,
+        "İhtiyati Haciz"
+      ],
+      [
+        188,
+        "Davalar – İstihkak, Menfi Tespit, İstirdat"
+      ],
+      [
+        204,
+        "İcra Takibinin İptali ve Taliki"
+      ],
+      [
+        208,
+        "Cezai Hükümler ve Kanun Yolları"
+      ],
+      [
+        210,
+        "İflas Hukuku Genel Bilgiler – İflas Yoluyla Adi Takip"
+      ],
+      [
+        257,
+        "Kambiyo Senetlerine Özgü Haciz/İflas Yolu"
+      ],
+      [
+        280,
+        "Doğrudan Doğruya İflas Halleri"
+      ],
+      [
+        294,
+        "İflasta Tasfiye"
+      ],
+      [
+        328,
+        "Tasarrufun İptali Davası"
+      ],
+      [
+        339,
+        "Konkordato ve Sermaye Şirketlerinin Yeniden Yapılandırılması"
+      ],
+      [
+        359,
+        null
+      ]
+    ]
+  },
+  "idare": {
+    "sha": "1bafaaa9c8e3089bd5ddd4198a03c16f3598d8f7afc859ea8672dd936ff2527c",
+    "pages": 436,
+    "category": "İdare Hukuku",
+    "chapters": [
+      [
+        9,
+        "İdare Hukukunun Genel İlkeleri"
+      ],
+      [
+        48,
+        "İdari Teşkilat"
+      ],
+      [
+        132,
+        "Mahalli İdareler"
+      ],
+      [
+        216,
+        "İdarenin İşlemleri"
+      ],
+      [
+        275,
+        "Kamulaştırma – Kamu Malları – Kolluk – Kamu Hizmeti"
+      ],
+      [
+        320,
+        "İdarenin Mali Sorumluluğu ve Kamu Görevlileri"
+      ],
+      [
+        379,
+        "Diğer İdari Usuller"
+      ],
+      [
+        418,
+        null
+      ]
+    ]
+  },
+  "iyuk": {
+    "sha": "6ec05cb3b71d6084f7a6e72a916f42c38da82438c40cacc7c20f57821c4f3a92",
+    "pages": 254,
+    "category": "İdari Yargılama Hukuku",
+    "chapters": [
+      [
+        9,
+        "Genel İlkeler ve Mahkemeler"
+      ],
+      [
+        76,
+        "Dava Türleri ve Süreler"
+      ],
+      [
+        126,
+        "Dava Süreci ve Muhtelif Konular"
+      ],
+      [
+        222,
+        "Karma Olay Soruları"
+      ],
+      [
+        248,
+        null
+      ]
+    ]
+  },
+  "is": {
+    "sha": "67ebc64555efa8b78ab8256a1e6f13ff2f5b86ab4c9b83ee4b3862db04d1ccbe",
+    "pages": 212,
+    "category": "İş Hukuku",
+    "chapters": [
+      [
+        9,
+        "Bireysel İş Hukuku"
+      ],
+      [
+        171,
+        null
+      ],
+      [
+        175,
+        "Toplu İş Hukuku"
+      ],
+      [
+        207,
+        null
+      ]
+    ]
+  }
+}
